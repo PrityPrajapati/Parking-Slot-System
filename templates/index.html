@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ParkSmart - Smart Parking Booking System Dashboard</title>
+    
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS Styling -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-square-parking brand-logo"></i>
+                <div class="brand-text">
+                    <h1>ParkSmart</h1>
+                    <span>IoT Parking Platform</span>
+                </div>
+            </div>
+            
+            <nav class="nav-menu">
+                <button class="nav-btn active" data-target="dashboard-panel" id="nav-dashboard">
+                    <i class="fa-solid fa-chart-line"></i> Operations Dashboard
+                </button>
+                <button class="nav-btn" data-target="booking-panel" id="nav-booking">
+                    <i class="fa-solid fa-map-location-dot"></i> Interactive Slot Map
+                </button>
+                <button class="nav-btn" data-target="iot-panel" id="nav-iot">
+                    <i class="fa-solid fa-tower-broadcast"></i> IoT Sensor Simulator
+                </button>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <button class="btn btn-secondary btn-sm" id="reset-system-btn">
+                    <i class="fa-solid fa-rotate-left"></i> Reset System State
+                </button>
+                <p class="copyright">&copy; 2026 ITM Skills University</p>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="top-bar-title">
+                    <h2 id="current-panel-title">Operations Dashboard</h2>
+                    <p id="current-panel-subtitle">Real-time occupancy analytics and monitoring</p>
+                </div>
+                <div class="system-status" style="display: flex; gap: 1rem;">
+                    <div class="status-indicator" id="db-status-indicator" style="background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.2);">
+                        <span class="pulse red" id="db-status-pulse"></span>
+                        <span id="db-status-text">MySQL Database Offline</span>
+                    </div>
+                    <div class="status-indicator">
+                        <span class="pulse green"></span>
+                        <span>IoT Ingest Online</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- PANEL 1: OPERATIONS DASHBOARD -->
+            <section class="content-panel active" id="dashboard-panel">
+                <!-- Stats Overview Grid -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon emerald"><i class="fa-solid fa-square-check"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-label">Available Slots</span>
+                            <h3 class="stat-value" id="stats-available">-</h3>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon amber"><i class="fa-solid fa-clock"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-label">Reserved Slots</span>
+                            <h3 class="stat-value" id="stats-reserved">-</h3>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon rose"><i class="fa-solid fa-car-side"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-label">Occupied (IoT)</span>
+                            <h3 class="stat-value" id="stats-occupied">-</h3>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon neon-blue"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-label">Total Revenue</span>
+                            <h3 class="stat-value" id="stats-revenue">₹0.00</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Secondary Dashboard Layout -->
+                <div class="dashboard-layout">
+                    <!-- Right/Main Block: Active Bookings Table -->
+                    <div class="dashboard-block main-block">
+                        <div class="block-header">
+                            <h3><i class="fa-solid fa-list-check"></i> Active Reservations</h3>
+                        </div>
+                        <div class="table-container">
+                            <table id="active-bookings-table">
+                                <thead>
+                                    <tr>
+                                        <th>Ref ID</th>
+                                        <th>Lot</th>
+                                        <th>Slot</th>
+                                        <th>Vehicle Number</th>
+                                        <th>Duration</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td colspan="7" class="loading-placeholder">Loading active booking records...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PANEL 2: INTERACTIVE SLOT MAP & BOOKING -->
+            <section class="content-panel" id="booking-panel">
+                <div class="booking-layout">
+                    <!-- Left Block: Parking Lot Grid Viewer -->
+                    <div class="map-grid-block">
+                        <div class="block-header-filters">
+                            <div class="filter-group">
+                                <label for="lot-selector"><i class="fa-solid fa-location-dot"></i> Select Lot Location:</label>
+                                <select id="lot-selector" class="custom-select">
+                                    <option value="" disabled selected>Loading locations...</option>
+                                </select>
+                            </div>
+                            <div class="grid-legend">
+                                <span class="legend-item"><span class="legend-box available"></span> Available</span>
+                                <span class="legend-item"><span class="legend-box reserved"></span> Reserved</span>
+                                <span class="legend-item"><span class="legend-box occupied"></span> Occupied (Sensor)</span>
+                                <span class="legend-item"><span class="legend-box selected"></span> Selected</span>
+                            </div>
+                        </div>
+
+                        <!-- Slots Grid -->
+                        <div class="slots-map-wrapper">
+                            <div class="lots-details-banner">
+                                <span id="lot-detail-name">Downtown Plaza (Lot A)</span>
+                                <span id="lot-detail-desc"><i class="fa-solid fa-circle-info"></i> Select a slot in the grid below to reserve or test locks.</span>
+                            </div>
+                            <div class="slots-grid-container" id="slots-grid-container">
+                                <!-- Dynamic generated slots will sit here -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Block: Reservation Portal -->
+                    <div class="booking-portal-block">
+                        <!-- Default state prompt -->
+                        <div id="booking-default-prompt" class="portal-card prompt-card">
+                            <i class="fa-solid fa-hand-pointer pulse-icon"></i>
+                            <h4>Select a Slot to Reserve</h4>
+                            <p>Or use the smart allocation engine to automatically allocate the closest matching slot.</p>
+                            <button class="btn btn-primary" id="trigger-auto-alloc-mode" style="margin-bottom: 0.5rem;">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Use Smart Allocation
+                            </button>
+                            <button class="btn btn-secondary btn-sm" id="trigger-add-slot-mode">
+                                <i class="fa-solid fa-plus"></i> Add New Parking Slot
+                            </button>
+                        </div>
+
+                        <!-- Direct Slot Booking Form -->
+                        <div id="booking-form-card" class="portal-card" style="display: none;">
+                            <div class="card-header">
+                                <span class="badge" id="booking-slot-badge">Slot A-01</span>
+                                <h4>New Parking Booking</h4>
+                            </div>
+                            
+                            <form id="direct-booking-form">
+                                <input type="hidden" id="booking-slot-id">
+                                <div class="form-group">
+                                    <label for="booking-vehicle-number">Vehicle Plate Number</label>
+                                    <input type="text" id="booking-vehicle-number" placeholder="e.g. DL-3C-AB-1234" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Vehicle Type Supported</label>
+                                    <div class="static-value" id="booking-slot-type">Compact / EV</div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="booking-duration">Duration (Hours)</label>
+                                    <select id="booking-duration" class="custom-select">
+                                        <option value="1">1 Hour</option>
+                                        <option value="2">2 Hours</option>
+                                        <option value="4">4 Hours</option>
+                                        <option value="8">8 Hours</option>
+                                        <option value="12">12 Hours</option>
+                                    </select>
+                                </div>
+                                <div class="pricing-summary">
+                                    <span>Rate: <strong id="booking-slot-rate">₹0.00</strong>/hr</span>
+                                    <span>Total Price: <strong id="booking-total-price">₹0.00</strong></span>
+                                </div>
+
+                                <div class="concurrency-simulation-toggle">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="toggle-sim-concurrency">
+                                        <span class="slider"></span>
+                                    </label>
+                                    <div class="toggle-label">
+                                        <span>Simulate Booking Latency (1.5s)</span>
+                                        <small>Slows booking to test lock contention</small>
+                                    </div>
+                                </div>
+
+                                <div class="btn-group">
+                                    <button type="submit" class="btn btn-success btn-block" id="booking-submit-btn">
+                                        <i class="fa-solid fa-credit-card"></i> Process Secure Reservation
+                                    </button>
+                                    <button type="button" class="btn btn-secondary btn-block" id="booking-concurrency-test-btn">
+                                        <i class="fa-solid fa-arrows-split-up-and-left"></i> Run Concurrency Double-Booking Test
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Auto Allocation Form -->
+                        <div id="auto-alloc-card" class="portal-card" style="display: none;">
+                            <div class="card-header">
+                                <span class="badge badge-accent">Smart allocation</span>
+                                <h4>Auto-Allocate Parking Slot</h4>
+                            </div>
+                            <form id="auto-allocation-form">
+                                <div class="form-group">
+                                    <label for="alloc-vehicle-number">Vehicle Plate Number</label>
+                                    <input type="text" id="alloc-vehicle-number" placeholder="e.g. MH-12-RT-5678" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="alloc-vehicle-type">Vehicle Dimensions / Type</label>
+                                    <select id="alloc-vehicle-type" class="custom-select">
+                                        <option value="compact">Compact Car (Prefers Small Slots)</option>
+                                        <option value="suv">SUV / Large Vehicle (Requires SUV Slot)</option>
+                                        <option value="ev">Electric Vehicle (Requires Charger Slot)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="alloc-duration">Duration (Hours)</label>
+                                    <select id="alloc-duration" class="custom-select">
+                                        <option value="1">1 Hour</option>
+                                        <option value="2">2 Hours</option>
+                                        <option value="4">4 Hours</option>
+                                        <option value="8">8 Hours</option>
+                                    </select>
+                                </div>
+                                <div class="btn-group">
+                                    <button type="submit" class="btn btn-primary btn-block">
+                                        <i class="fa-solid fa-wand-magic-sparkles"></i> Run Optimization Algorithm
+                                    </button>
+                                    <button type="button" class="btn btn-secondary btn-block" id="cancel-auto-alloc-btn">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Add New Slot Form -->
+                        <div id="add-slot-card" class="portal-card" style="display: none;">
+                            <div class="card-header">
+                                <span class="badge" style="background: rgba(16, 185, 129, 0.12); color: var(--clr-emerald); border: 1px solid rgba(16, 185, 129, 0.2);">Administration</span>
+                                <h4>Add New Parking Slot</h4>
+                            </div>
+                            <form id="add-slot-form">
+                                <div class="form-group">
+                                    <label for="add-slot-target-lot">Select Location Lot</label>
+                                    <select id="add-slot-target-lot" class="custom-select" required>
+                                        <!-- Dynamically populated from state.lots -->
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="add-slot-label">Slot Label</label>
+                                    <input type="text" id="add-slot-label" placeholder="e.g. A-13" required>
+                                    <small style="color: var(--text-muted); font-size: 0.72rem;">Unique label within the selected lot</small>
+                                </div>
+                                <div class="form-group">
+                                    <label for="add-slot-type">Berth Dimension / Type</label>
+                                    <select id="add-slot-type" class="custom-select">
+                                        <option value="compact">Compact Car</option>
+                                        <option value="suv">SUV / Large Vehicle</option>
+                                        <option value="ev">Electric Vehicle (with Charger)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="add-slot-rate">Hourly Parking Rate (₹)</label>
+                                    <input type="number" id="add-slot-rate" class="custom-input" min="1" max="100" step="0.5" value="5.0" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="add-slot-sensor-id">Physical Sensor Hardware ID</label>
+                                    <input type="text" id="add-slot-sensor-id" placeholder="e.g. sns-a-13" required>
+                                    <small style="color: var(--text-muted); font-size: 0.72rem;">Globally unique IoT sensor identifier</small>
+                                </div>
+                                <div class="btn-group">
+                                    <button type="submit" class="btn btn-success btn-block" id="add-slot-submit-btn">
+                                        <i class="fa-solid fa-circle-plus"></i> Save Slot to Database
+                                    </button>
+                                    <button type="button" class="btn btn-secondary btn-block" id="cancel-add-slot-btn">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PANEL 3: IOT SENSOR SIMULATOR -->
+            <section class="content-panel" id="iot-panel">
+                <div class="iot-dashboard-header">
+                    <div class="iot-intro-text">
+                        <h3><i class="fa-solid fa-satellite-dish"></i> Hardware Sensor Nodes simulation</h3>
+                        <p>Simulate IoT ultrasonic occupancy detectors embedded in parking berths. Toggling states triggers occupancy ingestion pipelines in Flask and tests real-time data sync, auto-checkout, and unauthorized occupancy alarm triggers.</p>
+                    </div>
+                    <div class="iot-automation-card">
+                        <div class="automation-toggle-row">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="toggle-iot-autosim">
+                                <span class="slider"></span>
+                            </label>
+                            <div class="toggle-label">
+                                <strong>Random Event Generator</strong>
+                                <small>Simulate dynamic occupancy changes every 4 seconds</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="iot-grid-section">
+                    <div class="block-header">
+                        <h3><i class="fa-solid fa-list"></i> Sensor Feed Control Panel</h3>
+                    </div>
+                    <div class="sensor-table-container">
+                        <table id="sensors-table">
+                            <thead>
+                                <tr>
+                                    <th>Sensor ID</th>
+                                    <th>Slot Label</th>
+                                    <th>Vehicle Constraints</th>
+                                    <th>Database Status</th>
+                                    <th>Physical Sensor Simulation</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sensors-table-body">
+                                <tr>
+                                    <td colspan="5" class="loading-placeholder">Loading physical sensor list...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL OVERLAY 1: BOOKING CONFIRMATION RECEIPT -->
+    <div class="modal-overlay" id="receipt-modal">
+        <div class="modal-card receipt-card">
+            <div class="receipt-success-banner">
+                <i class="fa-solid fa-circle-check"></i>
+                <h3>Booking Secured!</h3>
+                <p>Transaction processed & slot allocated</p>
+            </div>
+            
+            <div class="receipt-ticket-body">
+                <div class="ticket-row border-dashed">
+                    <div class="ticket-col">
+                        <small>Lot Location</small>
+                        <strong id="receipt-lot-name">-</strong>
+                    </div>
+                    <div class="ticket-col text-right">
+                        <small>Allocated Berth</small>
+                        <strong id="receipt-slot-label" class="berth-text">-</strong>
+                    </div>
+                </div>
+
+                <div class="ticket-row">
+                    <div class="ticket-col">
+                        <small>Vehicle Number</small>
+                        <span id="receipt-vehicle">-</span>
+                    </div>
+                    <div class="ticket-col text-right">
+                        <small>Ticket Reference</small>
+                        <span id="receipt-reference" class="reference-code">-</span>
+                    </div>
+                </div>
+
+                <div class="ticket-row border-dashed">
+                    <div class="ticket-col">
+                        <small>Booked Hours</small>
+                        <span id="receipt-duration">- Hour(s)</span>
+                    </div>
+                    <div class="ticket-col text-right">
+                        <small>Total Charge</small>
+                        <strong id="receipt-price" class="price-text">₹0.00</strong>
+                    </div>
+                </div>
+
+                <!-- Simulating QR Ticket -->
+                <div class="ticket-qr-container">
+                    <div class="qr-mock">
+                        <i class="fa-solid fa-qrcode"></i>
+                    </div>
+                    <small class="qr-instruction">Scan barcode at gate camera to trigger IoT entrance check-in.</small>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-primary btn-block" id="close-receipt-btn">Close & Return to Dashboard</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL OVERLAY 2: CONCURRENCY COLLISION CONSOLE -->
+    <div class="modal-overlay" id="concurrency-modal">
+        <div class="modal-card concurrency-console-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-arrows-split-up-and-left"></i> Concurrency Race-Condition Inspector</h3>
+                <button class="close-modal-btn" id="close-concurrency-btn">&times;</button>
+            </div>
+            <div class="concurrency-explanation">
+                <p><strong>Demonstrating Double-Booking Prevention:</strong> We spawn two simultaneous transactions (<strong>TX-ALPHA</strong> and <strong>TX-BETA</strong>) aiming to reserve the exact same slot. Flask threads will overlap execution. Below are the resulting thread operations:</p>
+            </div>
+            <div class="concurrency-logs-grid">
+                <div class="tx-log-block">
+                    <div class="block-header bg-alpha">Transaction A (TX-ALPHA)</div>
+                    <div class="tx-console" id="concurrency-tx-alpha-console">
+                        [Thread-1] Waiting to execute...
+                    </div>
+                </div>
+                <div class="tx-log-block">
+                    <div class="block-header bg-beta">Transaction B (TX-BETA)</div>
+                    <div class="tx-console" id="concurrency-tx-beta-console">
+                        [Thread-2] Waiting to execute...
+                    </div>
+                </div>
+            </div>
+            <div class="concurrency-result-summary" id="concurrency-result-banner">
+                Evaluating transaction collision...
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="dismiss-concurrency-btn">Close Console</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Handler -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
